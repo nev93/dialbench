@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use DialBench, please cite it as below."
+title: "DialBench: reasoning tasks with a continuous difficulty dial and a committed hidden seed"
+authors:
+  - family-names: "Łacina"
+    given-names: "Michał"
+version: 0.1.0
+date-released: 2026-12-03
+license: MIT
+repository-code: "https://github.com/nev93/dialbench"

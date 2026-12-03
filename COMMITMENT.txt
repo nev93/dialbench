@@ -1,0 +1,5 @@
+91ad0d4a9a24f2fd12481279bdf65a763bf106029bd15d8cf52bc9e37088657e
+
+SHA-256("dialbench-heldout-v1:" + <held-out seed, 64 hex chars>)
+Committed 3 Dec 2026, before any held-out instance was generated or run.
+Check a revealed seed with: dialbench reveal-check <seed>
