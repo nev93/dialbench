@@ -17,8 +17,9 @@ dial setting where each model's accuracy falls through 50% (its *collapse point*
   vs subset DP, an interpreter vs translation to Python, and so on). An instance is emitted only
   when both agree with the key. 660 dev instances re-verified by `dialbench verify`.
 - **Hidden seed, committed first.** Held-out items come from a secret 256-bit seed. Its SHA-256
-  commitment ([`COMMITMENT.txt`](COMMITMENT.txt)) was published and anchored in Bitcoin with
-  OpenTimestamps before any held-out item was generated. Held-out results are published with
+  commitment ([`COMMITMENT.txt`](COMMITMENT.txt)) was published and submitted to OpenTimestamps
+  before any held-out item was generated (Bitcoin confirmation pending as of 3 Dec 2026, 23:00 CET; see
+  [`CORRECTIONS.md`](CORRECTIONS.md)). Held-out results are published with
   item digests only; the seed is revealed when the held-out study reports, so anyone can
   regenerate the items and check the scores.
 - **Harness and analysis.** One command runs a model (local Ollama or any OpenAI-compatible
