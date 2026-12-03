@@ -12,7 +12,7 @@ THREADS=${THREADS:-3}
 mkdir -p results/local "$PRIVATE_DIR"
 mapfile -t MODELS < <(tail -n +2 scripts/models.tsv | cut -f1)
 for m in "${MODELS[@]}"; do
-  dialbench run --model "db-$m" --base-url "$URL" --split dev --per-cell 2 \
+  dialbench run --model "db-$m" --base-url "$URL" --split dev --per-cell 1 \
     --max-tokens "$MAXTOK" --threads "$THREADS" --out "results/local/dev_$m.jsonl"
   dialbench run --model "db-$m" --base-url "$URL" --split heldout --per-cell 1 \
     --max-tokens "$MAXTOK" --threads "$THREADS" --out "$PRIVATE_DIR/heldout_$m.jsonl"
