@@ -40,6 +40,9 @@ def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
     return (max(0.0, mid - half), min(1.0, mid + half))
 
 
+HI, LO = 1.5, -0.5  # collapse points are clipped to [LO, HI]: "no collapse on grid" / "below grid"
+
+
 def fit_logistic(d: np.ndarray, y: np.ndarray, ridge: float = 1e-3, iters: int = 100) -> tuple[float, float]:
     """MLE of (a, b) in P = sigmoid(a - b d), with a tiny ridge so separable data stay finite."""
     X = np.column_stack([np.ones_like(d), -d])
@@ -56,15 +59,15 @@ def fit_logistic(d: np.ndarray, y: np.ndarray, ridge: float = 1e-3, iters: int =
 
 
 def collapse_point(d: np.ndarray, y: np.ndarray) -> float:
-    """Dial at which fitted accuracy is 50%, clipped to [-0.5, 1.5] and returned as-is
-    (callers report values outside [0, 1] as "below grid" / "above grid")."""
+    """Dial at which fitted accuracy is 50%, clipped to [-0.5, 1.5]; all-correct data give 1.5
+    and all-wrong data -0.5 (reported as "no collapse on grid" / "below grid")."""
     if y.all():
-        return math.inf
+        return HI
     if not y.any():
-        return -math.inf
+        return LO
     a, b = fit_logistic(d, y)
     if b <= 1e-9:
-        return math.inf if a > 0 else -math.inf
+        return HI if a > 0 else LO
     return float(np.clip(a / b, -0.5, 1.5))
 
 
@@ -170,9 +173,9 @@ def summarise(recs: list[dict], reps: int = 1000) -> dict:
 
 
 def fmt_collapse(x: float) -> str:
-    if x == math.inf or x >= 1.5:
+    if x >= HI:
         return "> 1.0 (no collapse on grid)"
-    if x == -math.inf or x <= -0.5:
+    if x <= LO:
         return "< 0.0 (below grid)"
     if x > 1.0:
         return f"{x:.2f} (extrapolated)"

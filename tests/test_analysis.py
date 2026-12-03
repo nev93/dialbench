@@ -1,5 +1,3 @@
-import math
-
 import numpy as np
 
 from dialbench.analysis import collapse_point, fit_logistic, mcnemar_exact, summarise, wilson
@@ -17,8 +15,8 @@ def test_logistic_recovers_known_curve():
 
 def test_collapse_edge_cases():
     d = np.array([0.0, 0.5, 1.0])
-    assert collapse_point(d, np.ones(3)) == math.inf
-    assert collapse_point(d, np.zeros(3)) == -math.inf
+    assert collapse_point(d, np.ones(3)) == 1.5
+    assert collapse_point(d, np.zeros(3)) == -0.5
 
 
 def test_mcnemar_exact_matches_binomial():
