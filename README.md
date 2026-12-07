@@ -1,12 +1,8 @@
 # DialBench
 
-**Reasoning tasks with a continuous difficulty dial, keys verified two ways, and a hidden
-test seed committed in advance.**
+**At what difficulty does a model stop getting most problems right?**
 
-Fixed benchmarks saturate and leak into training data. DialBench generates fresh instances on
-demand from six task families, and a single number, the dial `d` in [0, 1], controls how hard
-they are. That turns "model X scores 71%" into a curve: accuracy against difficulty, and the
-dial setting where each model's accuracy falls through 50% (its *collapse point*).
+DialBench varies one difficulty setting within each of six reasoning-task families. It reports accuracy by setting and estimates where it crosses 50%, if the tested range contains a crossing. That lets you distinguish a model that misses harder instances first from one that already misses easier ones, even when their aggregate scores match.
 
 - **Continuous dial.** Each family maps `d` to structural knobs (steps, graph size, houses and
   attributes, loop depth...). Stochastic rounding makes expected difficulty continuous in `d`.
