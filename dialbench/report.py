@@ -59,15 +59,17 @@ def write_report(s: dict, path: str | Path) -> None:
         )
     lines += [
         "",
-        "## Paired comparisons (exact McNemar on shared items)",
+        "## Paired comparisons (exact McNemar on identical item digests)",
         "",
-        "| A | B | items | A right, B wrong | B right, A wrong | p |",
-        "|---|---|---|---|---|---|",
+        f"Dev records excluded from pairing because they lack a digest: {s.get('unpaired_records_without_digest', 0)}.",
+        "",
+        "| A | B | shared items | A right, B wrong | B right, A wrong | p | Holm p |",
+        "|---|---|---|---|---|---|---|",
     ]
-    for p in sorted(s["pairs"], key=lambda p: p["p"]):
-        lines.append(
-            f"| {p['a']} | {p['b']} | {p['n']} | {p['a_only']} | {p['b_only']} | {p['p']:.3g} | {p['p_holm']:.3g} |"
-        )
+    for p in sorted(s["pairs"], key=lambda p: (p["p"] is None, p["p"])):
+        raw = f"{p['p']:.3g}" if p["p"] is not None else "—"
+        adj = f"{p['p_holm']:.3g}" if p["p_holm"] is not None else "—"
+        lines.append(f"| {p['a']} | {p['b']} | {p['n']} | {p['a_only']} | {p['b_only']} | {raw} | {adj} |")
     if s.get("heldout_check"):
         lines += [
             "",

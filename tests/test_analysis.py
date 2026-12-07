@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from dialbench.analysis import collapse_point, fit_logistic, mcnemar_exact, summarise, wilson
 
@@ -42,6 +43,7 @@ def test_summarise_pairs():
                     "family": "arith",
                     "dial": round(i / 19, 3),
                     "instance_id": f"x{i}",
+                    "digest": f"item-{i}",
                     "correct": ok,
                     "predicted": "1",
                     "truncated": False,
@@ -57,3 +59,44 @@ def test_holm():
     from dialbench.analysis import holm
 
     assert holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
+
+
+def test_pair_by_digest_not_coordinate():
+    records = [
+        {
+            "model": model,
+            "family": "arith",
+            "dial": i / 10,
+            "instance_id": f"x{i}",
+            "digest": f"{model}-{i}",
+            "correct": model == "A",
+        }
+        for model in ("A", "B")
+        for i in range(8)
+    ]
+    pair = summarise(records, reps=5)["pairs"][0]
+    assert (pair["n"], pair["p"], pair["p_holm"]) == (0, None, None)
+    for r in records:
+        r["digest"] = r["instance_id"]
+    pair = summarise(records, reps=5)["pairs"][0]
+    assert (pair["n"], pair["p"], pair["p_holm"]) == (8, 0.0078125, 0.0078125)
+    with pytest.raises(ValueError, match="duplicate model/split/item record"):
+        summarise(records + [records[0]], reps=5)
+
+
+def test_missing_digest_and_truncated_legacy_result():
+    rows = [
+        {
+            "model": model,
+            "family": "arith",
+            "dial": 0.0,
+            "instance_id": "x",
+            "correct": True,
+            "truncated": True,
+        }
+        for model in ("A", "B")
+    ]
+    s = summarise(rows, reps=5)
+    assert s["unpaired_records_without_digest"] == 2
+    assert s["pairs"][0]["n"] == 0
+    assert s["per_model"]["A"]["accuracy"] == 0
