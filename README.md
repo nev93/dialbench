@@ -43,10 +43,13 @@ Start Ollama with the selected model installed. For an OpenAI-compatible endpoin
 ## What is available
 
 - **Development:** generator, answer checks, and the [recorded difficulty audit](docs/DIAL.md).
+- **Evaluator fix in review:** In a regression test, the old evaluator treated eight different prompts as paired observations because they shared the same task coordinates. It reported a paired p-value of 0.0078. The [patch and test](https://github.com/nev93/dialbench/pull/1) require exact item hashes to match before computing a paired result.
 - **Model study:** [preregistered protocol](PREREG.md), [amendment](PREREG-AMENDMENT-1.md), and [corrections](CORRECTIONS.md). Model-study results are not published here yet.
 - **Held-out:** [seed commitment](COMMITMENT.txt) and [OpenTimestamps proof file](COMMITMENT.txt.ots). The seed is withheld for later release. The commitment records a promise about the seed; it does not establish that a model has never seen this kind of task.
 - **Kaggle:** a [runner](kaggle/) is included; this is not a published Kaggle result.
 
 A single d50 can hide differences between families. Read the per-family curves and uncertainty alongside it. These synthetic tasks do not measure tool use, multi-turn recovery, or performance on real projects.
 
-Michał Łacina designed the task families, difficulty settings, two-solver check, and study protocol. AI coding agents wrote the implementation. MIT licence; see [citation](CITATION.cff).
+I designed the task families, the difficulty settings, the two-solver checks, and the study protocol. I used AI coding agents to implement them.
+
+MIT licence. [Citation](CITATION.cff).
