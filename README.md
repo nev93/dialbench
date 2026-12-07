@@ -1,84 +1,52 @@
 # DialBench
 
-**At what difficulty does a model stop getting most problems right?**
+**Two models can score the same and fail at different difficulty levels.** DialBench measures accuracy across 11 settings in each of six generated reasoning tasks. The analysis estimates where the fitted accuracy curve crosses 50% (d50) and reports bootstrap intervals. The dial sets the generator's parameters; d50 is a result for this test, not a general measure of reasoning.
 
-DialBench varies one difficulty setting within each of six reasoning-task families. It reports accuracy by setting and estimates where it crosses 50%, if the tested range contains a crossing. That lets you distinguish a model that misses harder instances first from one that already misses easier ones, even when their aggregate scores match.
+## Check the benchmark
 
-- **Continuous dial.** Each family maps `d` to structural knobs (steps, graph size, houses and
-  attributes, loop depth...). Stochastic rounding makes expected difficulty continuous in `d`.
-  A solver-side effort measure rises with the dial in every family (Spearman ρ 0.92-1.00,
-  [docs/DIAL.md](docs/DIAL.md)).
-- **Keys checked two ways.** Solver A works on the structured problem. Solver B re-parses the
-  prompt text a model sees and uses a different algorithm (Dijkstra vs Floyd-Warshall, backtracking
-  vs subset DP, an interpreter vs translation to Python, and so on). An instance is emitted only
-  when both agree with the key. 660 dev instances re-verified by `dialbench verify`.
-- **Hidden seed, committed first.** Held-out items come from a secret 256-bit seed. Its SHA-256
-  commitment ([`COMMITMENT.txt`](COMMITMENT.txt)) was published and submitted to OpenTimestamps
-  before any held-out item was generated (Bitcoin confirmation pending as of 3 Dec 2026, 23:00 CET; see
-  [`CORRECTIONS.md`](CORRECTIONS.md)). Held-out results are published with
-  item digests only; the seed is revealed when the held-out study reports, so anyone can
-  regenerate the items and check the scores.
-- **Harness and analysis.** One command runs a model (local Ollama or any OpenAI-compatible
-  endpoint) and another produces accuracy-collapse curves, collapse points with bootstrap
-  intervals, and exact paired comparisons between models.
+Python 3.11 or newer. These checks run without a model or API key:
 
-## Status (3 Dec 2026)
+```sh
+python -m pip install -e .
+dialbench verify --per-cell 10
+dialbench difficulty --per-cell 10
+```
 
-| | |
-|---|---|
-| Generator, 6 families, two-way verifiers, effort check | done, 74 tests pass, ruff clean |
-| Held-out seed commitment + OpenTimestamps proof | done ([`COMMITMENT.txt`](COMMITMENT.txt), [`.ots`](COMMITMENT.txt.ots)) |
-| Pre-registered local study, 8 open-weight models (1-4B) | registered in [`PREREG.md`](PREREG.md), running; results target 9 Dec |
-| Kaggle-hosted models | notebook prepared in [`kaggle/`](kaggle/), not yet run or published |
+The first command after installation regenerates 660 development items and checks every answer twice. One solver reads the structured instance; the other reads the exact prompt the model sees and uses a different algorithm. A rendered prompt that changes the answer fails this check.
 
-Results will appear here, in [`results/RESULTS.md`](results/) and as `results/collapse_curves.png`.
-Nulls, ceilings and failed expectations are reported as they come out.
+The second command checks whether the dial changes the work a reference solver has to do. For example, in the recorded development check, the median number of Dijkstra relaxations rose from **8** at d = 0 to **130** at d = 1. All six families showed a positive association between the dial and their own effort measure. This is a check on the generator, not evidence that any particular model's accuracy falls as the dial rises. [Recorded effort table and solver details](docs/DIAL.md).
 
-## Quick start
+## What changes across settings
 
-```bash
-pip install -e ".[dev]"
-dialbench verify --per-cell 10                 # regenerate and cross-check 660 keys
-dialbench difficulty --per-cell 10             # effort vs dial, per family
-dialbench generate --out data/dev.jsonl        # public dev split (prompts + keys)
+| Task | Instance features the generator varies |
+| --- | --- |
+| Arithmetic | Number of operations and size of the operands |
+| Shortest route | Number of towns, added roads, and road lengths |
+| Logic grid | Number of houses and attributes |
+| Program tracing | Statements, loops, nesting, and registers |
+| Counting under precedence constraints | Number of tasks and ordering constraints |
+| String editing | Starting length and number of edits |
+
+For integer features, the generator uses stochastic rounding, so a small change in the dial changes the expected setting. The same d need not be equally hard in two families, and a larger d does not guarantee a harder individual instance.
+
+## Run a model
+
+```sh
+python -m pip install -e ".[analysis]"
+dialbench generate --out data/dev.jsonl
 dialbench run --backend ollama --model llama3.2:3b --out results/local/dev_llama.jsonl
 dialbench analyze results/local/*.jsonl --out-dir results
 ```
 
-Any OpenAI-compatible endpoint works with `--backend openai --base-url ... --api-key-env ...`.
+Start Ollama with the selected model installed. For an OpenAI-compatible endpoint, use `--backend openai --base-url ... --api-key-env ...`. The local study evaluates single-turn answers without tools or a system prompt. This is separate from the [ADOS tool-use experiments](https://github.com/nev93/ados-benchmark).
 
-## Families
+## What is available
 
-`arith` (operation chains), `graph` (shortest routes), `zebra` (logic grids with a unique
-solution and a minimal clue set), `program` (tracing loops and conditionals), `count`
-(counting orders under precedence rules), `strings` (state tracking through edits). Details,
-knobs and solvers: [docs/DIAL.md](docs/DIAL.md).
+- **Development:** generator, answer checks, and the [recorded difficulty audit](docs/DIAL.md).
+- **Model study:** [preregistered protocol](PREREG.md), [amendment](PREREG-AMENDMENT-1.md), and [corrections](CORRECTIONS.md). Model-study results are not published here yet.
+- **Held-out:** [seed commitment](COMMITMENT.txt) and [OpenTimestamps proof file](COMMITMENT.txt.ots). The seed is withheld for later release. The commitment records a promise about the seed; it does not establish that a model has never seen this kind of task.
+- **Kaggle:** a [runner](kaggle/) is included; this is not a published Kaggle result.
 
-## Relation to ados-benchmark
+A single d50 can hide differences between families. Read the per-family curves and uncertainty alongside it. These synthetic tasks do not measure tool use, multi-turn recovery, or performance on real projects.
 
-DialBench is the "ladder v2 generator" milestone of
-[ados-benchmark](https://github.com/nev93/ados-benchmark). The first five-tier ladder there had
-fixed difficulty steps and hit a ceiling on its easier tiers. DialBench replaces the steps with
-a continuous dial and adds a held-out seed. Five of its families generalise ladder families;
-`strings` is new. DialBench measures models only; it involves no system prompt.
-
-## Limits
-
-- Single-turn, no tools: this measures reasoning in one reply, not agent behaviour.
-- The families are synthetic puzzles. A collapse point says how far a model's accuracy holds up
-  on these structures, not how it does on real-world tasks.
-- Effort is comparable within a family, not across families.
-- Procedurally generated reasoning benchmarks already exist (for example SATBench and
-  SCALER); DialBench's additions are the continuous dial with a checked effort measure, the
-  two-way key verification against the rendered text, and the pre-committed hidden seed.
-
-## Authorship
-
-Michał Łacina designed DialBench: the families, the dial, the two-way verification rule, the
-commit-reveal protocol, the study design and the acceptance tests. The code was written by AI
-coding agents working under that design. He reviewed it and the results, and can explain the
-method.
-
-## Licence and citation
-
-MIT. See [`CITATION.cff`](CITATION.cff).
+Michał Łacina designed the task families, difficulty settings, two-solver check, and study protocol. AI coding agents wrote the implementation. MIT licence; see [citation](CITATION.cff).
