@@ -112,6 +112,10 @@ def _correct(record: dict) -> bool:
     return bool(record["correct"]) and not record.get("truncated", False)
 
 
+def _dev_records(recs: list[dict]) -> list[dict]:
+    return [r for r in recs if r.get("split", "dev") == "dev"]
+
+
 def summarise(recs: list[dict], reps: int = 1000) -> dict:
     """Primary analysis on the dev split; held-out records (if any) give a dev-vs-held-out check."""
     seen = set()
@@ -123,7 +127,7 @@ def summarise(recs: list[dict], reps: int = 1000) -> dict:
             raise ValueError(f"duplicate model/split/item record: {key}")
         seen.add(key)
     held = [r for r in recs if r.get("split") == "heldout"]
-    recs = [r for r in recs if r.get("split", "dev") == "dev"]
+    recs = _dev_records(recs)
     models = sorted({r["model"] for r in recs})
     fams = sorted({r["family"] for r in recs})
     dials = sorted({r["dial"] for r in recs})
@@ -208,11 +212,13 @@ def fmt_collapse(x: float) -> str:
 
 
 def plot(recs: list[dict], out_png: str | Path) -> None:
+    """Plot the dev split to match the primary analysis in the report."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    recs = _dev_records(recs)
     models = sorted({r["model"] for r in recs})
     fams = sorted({r["family"] for r in recs})
     dials = sorted({r["dial"] for r in recs})

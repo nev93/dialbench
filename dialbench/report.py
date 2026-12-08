@@ -53,7 +53,7 @@ def write_report(s: dict, path: str | Path) -> None:
         lines.append(
             f"| {m} | "
             + " | ".join(
-                fmt_collapse(fam[f]["collapse"]).split(" ")[0] if f in fam else "–" for f in s["families"]
+                fmt_collapse(fam[f]["collapse"]) if f in fam else "–" for f in s["families"]
             )
             + " |"
         )
