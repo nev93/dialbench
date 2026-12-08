@@ -1,8 +1,10 @@
 # DialBench
 
-DialBench generates six kinds of reasoning task at 11 settings. In a regression fixture, two sets of different prompts shared eight task IDs. Pairing by ID produced a p-value of 0.0078 even though none of the items matched. The [evaluator repair](https://github.com/nev93/dialbench/pull/1) pairs only identical item digests and reports no paired test when none match.
+Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [See the test and fix](https://github.com/nev93/dialbench/pull/1).
 
 ## Check the benchmark
+
+DialBench generates six kinds of reasoning task at 11 settings.
 
 Python 3.11 or newer. These checks run without a model or API key:
 
@@ -43,7 +45,7 @@ Start Ollama with the selected model installed. For an OpenAI-compatible endpoin
 ## What is available
 
 - **Development:** generator, answer checks, and the [recorded difficulty audit](docs/DIAL.md).
-- **Evaluator fix in review:** In a regression test, the old evaluator treated eight different prompts as paired observations because they shared the same task coordinates. It reported a paired p-value of 0.0078. The [patch and test](https://github.com/nev93/dialbench/pull/1) require exact item hashes to match before computing a paired result.
+- **Evaluator fix:** The old evaluator counted eight apparent pairs and reported an exact paired p-value of 0.0078125. The [merged patch and regression test](https://github.com/nev93/dialbench/pull/1) require exact item digests to match; in this fixture there are zero valid pairs and no paired test.
 - **Model study:** [preregistered protocol](PREREG.md), [amendment](PREREG-AMENDMENT-1.md), and [corrections](CORRECTIONS.md). Model-study results are not published here yet.
 - **Held-out:** [seed commitment](COMMITMENT.txt) and [OpenTimestamps proof file](COMMITMENT.txt.ots). The seed is withheld for later release. The commitment records a promise about the seed; it does not establish that a model has never seen this kind of task.
 - **Kaggle:** a [runner](kaggle/) is included; this is not a published Kaggle result.
