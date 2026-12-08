@@ -162,17 +162,20 @@ def run(
     log: Any = print,
 ) -> Path:
     """Run every instance once and append one JSON record per item to ``out_path``.
-    Items already present in the file (same instance id and model) are skipped."""
+    Skip only a previously recorded model, split, and exact item digest."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():
         for line in out.read_text().splitlines():
-            r = json.loads(line)
-            done.add((r["model"], r["instance_id"]))
+            if line.strip():
+                r = json.loads(line)
+                if r.get("digest"):
+                    done.add((r["model"], r.get("split", "dev"), r["digest"]))
     with out.open("a") as fh:
         for inst in instances:
-            if (backend.name, inst.instance_id) in done:
+            identity = (backend.name, split, inst.digest())
+            if identity in done:
                 continue
             err = None
             for attempt in range(retries):
@@ -190,14 +193,14 @@ def run(
                 "model": backend.name,
                 "split": split,
                 "instance_id": inst.instance_id,
-                "digest": inst.digest(),
+                "digest": identity[2],
                 "family": inst.family,
                 "dial": inst.dial,
                 "index": inst.index,
                 "effort": inst.effort,
                 "answer": inst.answer,
                 "predicted": pred,
-                "correct": score(inst.family, pred, inst.answer),
+                "correct": not reply.truncated and score(inst.family, pred, inst.answer),
                 "truncated": reply.truncated,
                 "prompt_tokens": reply.prompt_tokens,
                 "output_tokens": reply.output_tokens,
@@ -206,6 +209,7 @@ def run(
             }
             fh.write(json.dumps(rec) + "\n")
             fh.flush()
+            done.add(identity)
             log(
                 f"{backend.name} {inst.instance_id} {'OK ' if rec['correct'] else 'ERR'} {reply.seconds:.1f}s"
             )

@@ -60,3 +60,32 @@ def test_run_retries_infra_errors_then_skips(tmp_path, monkeypatch):
     run(insts, b, tmp_path / "r.jsonl", "dev", retries=3, log=lambda *_: None)
     assert b.calls == 3
     assert not (tmp_path / "r.jsonl").read_text()
+
+
+def test_resume_distinguishes_seed_and_split(tmp_path):
+    first, second = [build_split(seed, ["arith"], [0.5], per_cell=1)[0] for seed in ("a", "b")]
+    assert first.instance_id == second.instance_id and first.digest() != second.digest()
+    out = tmp_path / "r.jsonl"
+    backend = Oracle([first, second])
+    for split, items in [("dev", [first, first, second]), ("heldout", [first]), ("dev", [second])]:
+        run(items, backend, out, split, log=lambda *_: None)
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [(r["split"], r["digest"]) for r in rows] == [
+        ("dev", first.digest()),
+        ("dev", second.digest()),
+        ("heldout", first.digest()),
+    ]
+
+
+def test_truncated_answer_is_wrong_even_if_exact(tmp_path):
+    class TruncatedOracle(Oracle):
+        def complete(self, prompt):
+            reply = super().complete(prompt)
+            reply.truncated = True
+            return reply
+
+    insts = build_split("t", ["arith"], [0.0], per_cell=1)
+    out = tmp_path / "r.jsonl"
+    run(insts, TruncatedOracle(insts), out, "dev", log=lambda *_: None)
+    row = json.loads(out.read_text())
+    assert row["predicted"] == row["answer"] and row["truncated"] and not row["correct"]

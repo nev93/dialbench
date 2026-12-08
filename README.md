@@ -1,6 +1,6 @@
 # DialBench
 
-**Two models can score the same and fail at different difficulty levels.** DialBench measures accuracy across 11 settings in each of six generated reasoning tasks. The analysis estimates where the fitted accuracy curve crosses 50% (d50) and reports bootstrap intervals. The dial sets the generator's parameters; d50 is a result for this test, not a general measure of reasoning.
+DialBench generates six kinds of reasoning task at 11 settings. In a regression fixture, two sets of different prompts shared eight task IDs. Pairing by ID produced a p-value of 0.0078 even though none of the items matched. The [evaluator repair](https://github.com/nev93/dialbench/pull/1) pairs only identical item digests and reports no paired test when none match.
 
 ## Check the benchmark
 
@@ -48,7 +48,7 @@ Start Ollama with the selected model installed. For an OpenAI-compatible endpoin
 - **Held-out:** [seed commitment](COMMITMENT.txt) and [OpenTimestamps proof file](COMMITMENT.txt.ots). The seed is withheld for later release. The commitment records a promise about the seed; it does not establish that a model has never seen this kind of task.
 - **Kaggle:** a [runner](kaggle/) is included; this is not a published Kaggle result.
 
-A single d50 can hide differences between families. Read the per-family curves and uncertainty alongside it. These synthetic tasks do not measure tool use, multi-turn recovery, or performance on real projects.
+The analysis reports where the fitted accuracy curve crosses 50% (d50), with bootstrap intervals. A single d50 can hide differences between families. Read the per-family curves and uncertainty alongside it. These synthetic tasks do not measure tool use, multi-turn recovery, or performance on real projects.
 
 I designed the task families, the difficulty settings, the two-solver checks, and the study protocol. I used AI coding agents to implement them.
 

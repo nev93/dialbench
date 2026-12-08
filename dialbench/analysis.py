@@ -107,10 +107,27 @@ def holm(pvals: list[float]) -> list[float]:
     return adj
 
 
+def _correct(record: dict) -> bool:
+    """Apply the registered scoring rule to old as well as new run records."""
+    return bool(record["correct"]) and not record.get("truncated", False)
+
+
+def _dev_records(recs: list[dict]) -> list[dict]:
+    return [r for r in recs if r.get("split", "dev") == "dev"]
+
+
 def summarise(recs: list[dict], reps: int = 1000) -> dict:
     """Primary analysis on the dev split; held-out records (if any) give a dev-vs-held-out check."""
+    seen = set()
+    for r in recs:
+        if not r.get("digest"):
+            continue
+        key = (r["model"], r.get("split", "dev"), r["digest"])
+        if key in seen:
+            raise ValueError(f"duplicate model/split/item record: {key}")
+        seen.add(key)
     held = [r for r in recs if r.get("split") == "heldout"]
-    recs = [r for r in recs if r.get("split", "dev") == "dev"]
+    recs = _dev_records(recs)
     models = sorted({r["model"] for r in recs})
     fams = sorted({r["family"] for r in recs})
     dials = sorted({r["dial"] for r in recs})
@@ -119,13 +136,13 @@ def summarise(recs: list[dict], reps: int = 1000) -> dict:
         mr = [r for r in recs if r["model"] == m]
         entry = {
             "n": len(mr),
-            "accuracy": sum(r["correct"] for r in mr) / len(mr),
+            "accuracy": sum(_correct(r) for r in mr) / len(mr),
             "truncated": sum(bool(r.get("truncated")) for r in mr) / len(mr),
             "no_answer": sum("predicted" in r and r["predicted"] is None for r in mr) / len(mr),
             "families": {},
         }
         all_d = np.array([r["dial"] for r in mr], dtype=float)
-        all_y = np.array([r["correct"] for r in mr], dtype=float)
+        all_y = np.array([_correct(r) for r in mr], dtype=float)
         entry["collapse"] = collapse_point(all_d, all_y)
         entry["collapse_ci"] = bootstrap_collapse(all_d, all_y, reps)
         for f in fams:
@@ -133,10 +150,10 @@ def summarise(recs: list[dict], reps: int = 1000) -> dict:
             if not fr:
                 continue
             d = np.array([r["dial"] for r in fr], dtype=float)
-            y = np.array([r["correct"] for r in fr], dtype=float)
+            y = np.array([_correct(r) for r in fr], dtype=float)
             curve = {}
             for dv in dials:
-                cell = [r["correct"] for r in fr if r["dial"] == dv]
+                cell = [_correct(r) for r in fr if r["dial"] == dv]
                 if cell:
                     curve[str(dv)] = [sum(cell), len(cell)]
             entry["families"][f] = {
@@ -146,25 +163,35 @@ def summarise(recs: list[dict], reps: int = 1000) -> dict:
                 "collapse_ci": bootstrap_collapse(d, y, reps),
             }
         out["per_model"][m] = entry
-    # paired comparisons on shared items
-    by = {m: {r["instance_id"]: r["correct"] for r in recs if r["model"] == m} for m in models}
+    # An instance ID is a coordinate, not an identity across dataset seeds.
+    by = {m: {r["digest"]: _correct(r) for r in recs if r["model"] == m and r.get("digest")} for m in models}
+    out["unpaired_records_without_digest"] = sum(not r.get("digest") for r in recs)
     for m1, m2 in combinations(models, 2):
         shared = sorted(set(by[m1]) & set(by[m2]))
         b = sum(by[m1][i] and not by[m2][i] for i in shared)
         c = sum(by[m2][i] and not by[m1][i] for i in shared)
         out["pairs"].append(
-            {"a": m1, "b": m2, "n": len(shared), "a_only": b, "b_only": c, "p": mcnemar_exact(b, c)}
+            {
+                "a": m1,
+                "b": m2,
+                "n": len(shared),
+                "a_only": b,
+                "b_only": c,
+                "p": mcnemar_exact(b, c) if shared else None,
+                "p_holm": None,
+            }
         )
-    for p_adj, pair in zip(holm([p["p"] for p in out["pairs"]]), out["pairs"], strict=True):
+    tested = [pair for pair in out["pairs"] if pair["n"]]
+    for p_adj, pair in zip(holm([p["p"] for p in tested]), tested, strict=True):
         pair["p_holm"] = p_adj
     out["heldout_check"] = {}
     for m in models:
         hr = [r for r in held if r["model"] == m]
         if not hr:
             continue
-        hk = sum(r["correct"] for r in hr)
+        hk = sum(_correct(r) for r in hr)
         dr = [r for r in recs if r["model"] == m]
-        dk = sum(r["correct"] for r in dr)
+        dk = sum(_correct(r) for r in dr)
         out["heldout_check"][m] = {
             "dev": [dk, len(dr), *wilson(dk, len(dr))],
             "heldout": [hk, len(hr), *wilson(hk, len(hr))],
@@ -185,11 +212,13 @@ def fmt_collapse(x: float) -> str:
 
 
 def plot(recs: list[dict], out_png: str | Path) -> None:
+    """Plot the dev split to match the primary analysis in the report."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    recs = _dev_records(recs)
     models = sorted({r["model"] for r in recs})
     fams = sorted({r["family"] for r in recs})
     dials = sorted({r["dial"] for r in recs})
@@ -202,7 +231,7 @@ def plot(recs: list[dict], out_png: str | Path) -> None:
             ys = []
             for dv in dials:
                 cell = [
-                    r["correct"]
+                    _correct(r)
                     for r in recs
                     if r["model"] == m and r["dial"] == dv and (fam is None or r["family"] == fam)
                 ]
