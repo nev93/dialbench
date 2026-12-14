@@ -2,6 +2,16 @@
 
 Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
 
+## Replay the pairing check
+
+After installing the analysis dependencies, run this from the repository root:
+
+```sh
+python scripts/replay_pairing.py
+```
+
+The same eight nominal IDs produce p = 0.0078125 if IDs alone are taken as evidence of pairing. The fixed evaluator reports zero pairs and no p-value when the digests differ. A positive control uses genuinely shared digests and keeps all eight pairs. These are regression fixtures, not a comparison of model accuracy.
+
 ## Check the benchmark
 
 DialBench generates six kinds of reasoning task at 11 settings.
@@ -41,16 +51,6 @@ dialbench analyze results/local/*.jsonl --out-dir results
 ```
 
 Start Ollama with the selected model installed. For an OpenAI-compatible endpoint, use `--backend openai --base-url ... --api-key-env ...`. The local study evaluates single-turn answers without tools or a system prompt. This is separate from the [ADOS tool-use experiments](https://github.com/nev93/ados-benchmark).
-
-## Replay the pairing check
-
-After installing the analysis dependencies, run this from the repository root:
-
-```sh
-python scripts/replay_pairing.py
-```
-
-The same eight nominal IDs produce p = 0.0078125 if IDs alone are taken as evidence of pairing. The fixed evaluator reports zero pairs and no p-value when the digests differ. A positive control uses genuinely shared digests and keeps all eight pairs. These are regression fixtures, not a comparison of model accuracy.
 
 ## What is available
 
