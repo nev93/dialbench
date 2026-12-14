@@ -1,6 +1,6 @@
 # DialBench
 
-Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [See the test and fix](https://github.com/nev93/dialbench/pull/1).
+Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
 
 ## Check the benchmark
 
@@ -42,11 +42,21 @@ dialbench analyze results/local/*.jsonl --out-dir results
 
 Start Ollama with the selected model installed. For an OpenAI-compatible endpoint, use `--backend openai --base-url ... --api-key-env ...`. The local study evaluates single-turn answers without tools or a system prompt. This is separate from the [ADOS tool-use experiments](https://github.com/nev93/ados-benchmark).
 
+## Replay the pairing check
+
+After installing the analysis dependencies, run this from the repository root:
+
+```sh
+python scripts/replay_pairing.py
+```
+
+The same eight nominal IDs produce p = 0.0078125 if IDs alone are taken as evidence of pairing. The fixed evaluator reports zero pairs and no p-value when the digests differ. A positive control uses genuinely shared digests and keeps all eight pairs. These are regression fixtures, not a comparison of model accuracy.
+
 ## What is available
 
 - **Development:** generator, answer checks, and the [recorded difficulty audit](docs/DIAL.md).
 - **Evaluator fix:** The old evaluator counted eight apparent pairs and reported an exact paired p-value of 0.0078125. The [merged patch and regression test](https://github.com/nev93/dialbench/pull/1) require exact item digests to match; in this fixture there are zero valid pairs and no paired test.
-- **Model study:** [preregistered protocol](PREREG.md), [amendment](PREREG-AMENDMENT-1.md), and [corrections](CORRECTIONS.md). Model-study results are not published here yet.
+- **Model study:** [preregistered protocol](PREREG.md), [amendment](PREREG-AMENDMENT-1.md), and [corrections](CORRECTIONS.md). The protocol is public; this checkout contains no model-study results. The solver-effort measurements above do not establish an accuracy curve.
 - **Held-out:** [seed commitment](COMMITMENT.txt) and [OpenTimestamps proof file](COMMITMENT.txt.ots). The seed is withheld for later release. The commitment records a promise about the seed; it does not establish that a model has never seen this kind of task.
 - **Kaggle:** a [runner](kaggle/) is included; this is not a published Kaggle result.
 
