@@ -12,6 +12,7 @@ from .commit import commitment, load_seed, manifest_root, verify_reveal
 from .core import DEV_SEED
 from .families import FAMILIES
 from .generate import DEFAULT_DIALS, build_split
+from .pair_audit import command as cmd_audit_pairs
 
 
 def _dials(s: str | None) -> list[float]:
@@ -174,6 +175,16 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--out-dir", default="results")
     a.add_argument("--reps", type=int, default=1000)
     a.set_defaults(fn=cmd_analyze)
+
+
+    audit = sub.add_parser("audit-pairs", help="verify two run files against their source items before pairing")
+    audit.add_argument("--items-a", required=True, help="first run's source item manifest (JSONL)")
+    audit.add_argument("--results-a", required=True, help="first run's full result records (JSONL)")
+    audit.add_argument("--items-b", required=True, help="second run's source item manifest (JSONL)")
+    audit.add_argument("--results-b", required=True, help="second run's full result records (JSONL)")
+    audit.add_argument("--split", choices=["dev", "heldout"], default="dev")
+    audit.add_argument("--allow-overlap", action="store_true", help="allow a labelled overlap-only test")
+    audit.set_defaults(fn=cmd_audit_pairs)
 
     rd = sub.add_parser("redact", help="strip answers and outputs from held-out records")
     rd.add_argument("src")

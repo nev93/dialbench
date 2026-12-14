@@ -2,6 +2,22 @@
 
 Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
 
+## Check two result files against their source questions
+
+Run this locally from a checkout with Python 3.11+. Supply each run’s actual source manifest and full DialBench result file, not just exported percentages or redacted answers:
+
+```sh
+python -m dialbench audit-pairs \
+  --items-a run-a-items.jsonl --results-a run-a-results.jsonl \
+  --items-b run-b-items.jsonl --results-b run-b-results.jsonl
+```
+
+For development runs, save the item manifests with `python -m dialbench generate --out run-a-items.jsonl`, using the settings of the corresponding run. The audit recomputes item digests from the source question, answer key and coordinates, then re-extracts and regrades the saved responses. Copied digests, conflicting scores and duplicate result coordinates block the test. Nothing is uploaded.
+
+The JSON report lists verified matches, exclusions and conflicts. The default tests only complete matching cohorts. Use `--allow-overlap` only if you intend to report the verified intersection rather than the full runs; it never waives a conflict. The optional test is one two-sided exact McNemar comparison, without a multiple-testing adjustment. The command exits with status 2 when no test is issued.
+
+Choose the comparison before looking at outcomes. This audit checks consistency with the files you supply. It does not authenticate what an endpoint received, prove that scoring keys are correct, or check that model settings were otherwise comparable. Do not publish private manifests or raw outputs.
+
 ## Replay the pairing check
 
 After installing the analysis dependencies, run this from the repository root:
