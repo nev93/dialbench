@@ -1,6 +1,6 @@
 # DialBench
 
-Eight answer pairs had matching IDs but came from different questions. In a regression test, DialBench still reported a **statistically significant difference**. Checking the actual questions left no valid pairs to compare. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
+I found a bug that could make one model look better by pairing answers to different questions. In my regression test, eight matching IDs produced a statistically significant difference if the questions were ignored. Checking the source questions left no valid pairs. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
 
 ## Check two result files against their source questions
 
@@ -20,9 +20,10 @@ Choose the comparison before looking at outcomes. This audit checks consistency 
 
 ## Replay the pairing check
 
-After installing the analysis dependencies, run this from the repository root:
+From the repository root, install the analysis dependencies and run the test. No model or API key is needed.
 
 ```sh
+python -m pip install -e ".[analysis]"
 python scripts/replay_pairing.py
 ```
 
