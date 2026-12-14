@@ -1,6 +1,8 @@
 # DialBench
 
-I found a bug that could make one model look better by pairing answers to different questions. In my regression test, eight matching IDs produced a statistically significant difference if the questions were ignored. Checking the source questions left no valid pairs. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
+I found a bug that could make one model look better by pairing answers to different questions. In my regression test, eight matching IDs produced a statistically significant difference if the questions were ignored. Requiring matching question digests left no valid pairs in the fixture. The import check below recomputes those digests from the actual source files. [Replay the pairing check](#replay-the-pairing-check) · [See the fix](https://github.com/nev93/dialbench/pull/1).
+
+[For a comparison that already has a verified match, see how I check what the scores support](https://github.com/nev93/leaderboard-significance/blob/main/MODEL-EVAL.md).
 
 ## Check two result files against their source questions
 
